@@ -47,8 +47,14 @@ uncompressed size (7.34 MB). Its OSGi headers follow the `bundle` task of `build
 - **No declarative extra source folder** — `src/main/module` can't be added in `jeka.properties`. Workaround: one
   line in `jeka-src` (`project.compilation.layout.addSources("src/main/module")`).
 - **No parallel test forks** — Gradle runs the tests in `maxParallelForks` JVMs (half the cores here); JeKa runs them
-  in one forked JVM. RxJava tests mutate global state (`RxJavaPlugins`), so JUnit in-JVM parallelism is not an option.
-  Impact: longer test runs on large suites (see Benchmark).
+  in one forked JVM. Impact: 3.6× longer test run here (see Benchmark). JUnit Jupiter's in-JVM parallel execution
+  (documented since jeka-dev/jeka#508) was tried: although upstream marks 168 classes `@Isolated`, 102 tests failed
+  (`UndeliverableException`s reaching the global `RxJavaPlugins` error handler of another test, tasks rejected by
+  schedulers shut down by another test), and the run hung after 918 of 1,237 classes: a `FlowableBackpressureTests`
+  firehose spun for 28 min, its cancellation never coming, and `@Timeout` can't interrupt a busy loop. So the build
+  stays sequential: only process isolation fits this suite.
+- **`@project.test.jvmOptions` took a single option** — `-Xmx1200m -Dfoo=bar` failed with `Invalid maximum heap size`.
+  Fixed in jeka-dev/jeka#507 (after 0.11.79); this port sets one option only.
 - **JDK 26 warnings on every run** — with `jeka.java.version=26` JeKa runs on JDK 26 and prints 3
   `WARNING: Final field logStyle ... mutated reflectively` lines (picocli sets a `final` field). Cosmetic for now.
 - **`project: scaffold` assumes a new project** — in this existing Gradle project it added `src/main/java/app/Main.java`
