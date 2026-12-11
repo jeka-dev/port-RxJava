@@ -1,0 +1,16 @@
+# Syntax : https://jeka-dev.github.io/jeka/reference/api-project/#jekaprojectdeps
+# Mirrors the dependencies of build.gradle. RxJava has no compile or runtime dependency.
+[version]
+org.junit:junit-bom:6.1.3@pom
+
+[test]
+org.mockito:mockito-core:5.23.0
+org.mockito:mockito-junit-jupiter:5.25.0
+org.reactivestreams:reactive-streams-tck:1.0.4
+org.reactivestreams:reactive-streams-tck-flow:1.0.4
+org.testng:testng:7.12.0
+com.google.guava:guava:33.8.0-jre
+org.junit.jupiter:junit-jupiter
+org.junit.platform:junit-platform-launcher
+# Gradle runs the TestNG tests in a separate 'testNG' task; JeKa runs them with JUnit 5 through this engine.
+org.junit.support:testng-engine:1.1.0

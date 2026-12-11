@@ -80,3 +80,5 @@ test-output/
 
 # Some editor's config
 .editorconfig
+/jeka-output
+/.jeka-work
