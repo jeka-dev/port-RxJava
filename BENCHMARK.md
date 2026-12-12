@@ -24,11 +24,19 @@ Run-to-run spread was at most 10% (clean/no-change) and 2% (tests). Raw data: [`
 
 ### GitHub Actions: `ubuntu-latest`
 
-On CI, `build.gradle` forks one test JVM per core, while JeKa's `forkCount=auto` stops at half the cores. So two runs:
+GitHub-hosted runner: 4 vCPUs, 15 GB, Ubuntu 26.04. Median of 5 runs (3 for tests), after 1 warmup.
 
-- JeKa defaults (`auto`): _pending, run [48990393258](https://github.com/jeka-dev/port-RxJava/actions/runs/48990393258)._
-- Same forks as Gradle (`-D@project.test.forkCount=1C`, the workflow default): _pending, run
-  [48991757126](https://github.com/jeka-dev/port-RxJava/actions/runs/48991757126)._
+On CI, `build.gradle` forks one test JVM per core (4), while JeKa's `forkCount=auto` stops at half the cores (2). So
+two runs: JeKa defaults, and JeKa with as many forks as Gradle (`-D@project.test.forkCount=1C`).
+
+| Scenario | Gradle | JeKa, defaults (2 test forks) | JeKa, 4 test forks |
+|---|---:|---:|---:|
+| Clean compile + package | **5.84 s** | 10.97 s | _pending_ |
+| No change | **0.85 s** | 2.22 s | _pending_ |
+| Compile + all tests, from clean | **4 min 54 s** | 7 min 48 s | _pending_ |
+
+All test runs green (19,842 tests). Runs: [JeKa defaults](https://github.com/jeka-dev/port-RxJava/actions/runs/48990393258)
+([`bench/results-ci-auto.csv`](bench/results-ci-auto.csv)), [4 test forks](https://github.com/jeka-dev/port-RxJava/actions/runs/48991757126).
 
 ## Scenarios
 
