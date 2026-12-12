@@ -29,14 +29,19 @@ GitHub-hosted runner: 4 vCPUs, 15 GB, Ubuntu 26.04. Median of 5 runs (3 for test
 On CI, `build.gradle` forks one test JVM per core (4), while JeKa's `forkCount=auto` stops at half the cores (2). So
 two runs: JeKa defaults, and JeKa with as many forks as Gradle (`-D@project.test.forkCount=1C`).
 
-| Scenario | Gradle | JeKa, defaults (2 test forks) | JeKa, 4 test forks |
-|---|---:|---:|---:|
-| Clean compile + package | **5.84 s** | 10.97 s | _pending_ |
-| No change | **0.85 s** | 2.22 s | _pending_ |
-| Compile + all tests, from clean | **4 min 54 s** | 7 min 48 s | _pending_ |
+| Scenario | Run 1: Gradle | Run 1: JeKa defaults (2 test forks) | Run 2: Gradle | Run 2: JeKa, 4 test forks |
+|---|---:|---:|---:|---:|
+| Clean compile + package | **5.84 s** | 10.97 s | **5.67 s** | 9.72 s |
+| No change | **0.85 s** | 2.22 s | **0.80 s** | 1.95 s |
+| Compile + all tests, from clean | **4 min 54 s** | 7 min 48 s | **5 min 07 s** | 5 min 15 s |
 
-All test runs green (19,842 tests). Runs: [JeKa defaults](https://github.com/jeka-dev/port-RxJava/actions/runs/48990393258)
-([`bench/results-ci-auto.csv`](bench/results-ci-auto.csv)), [4 test forks](https://github.com/jeka-dev/port-RxJava/actions/runs/48991757126).
+Each run is one job on its own runner, Gradle and JeKa interleaved; compare columns within a run. With the same
+number of test forks, JeKa and Gradle run the tests in about the same time on CI (JeKa runs: 305 s, 315 s, 360 s;
+Gradle: 300 s, 307 s, 310 s). JeKa's default leaves half the runner's cores unused here.
+
+All test runs green (19,842 tests). Runs: [1](https://github.com/jeka-dev/port-RxJava/actions/runs/48990393258)
+([`bench/results-ci-auto.csv`](bench/results-ci-auto.csv)), [2](https://github.com/jeka-dev/port-RxJava/actions/runs/48991757126)
+([`bench/results-ci-1C.csv`](bench/results-ci-1C.csv)).
 
 ## Scenarios
 
@@ -64,6 +69,8 @@ recorded test durations (`.jeka-work/`). Deleting `build/` and `jeka-output/` on
   shared queue, longest first according to the durations recorded on previous runs, so the forks finish together.
   Gradle hands classes to its forks round robin, and runs `test` then `testNG` one after the other.
   Before `forkCount`, JeKa ran everything in one JVM: 13 min 23 s.
+  On the 4-vCPU CI runner, that scheduling gains nothing measurable: with 4 forks each, both take about 5 min.
+  Fewer, larger forks leave less room for an imbalance to show.
 
 Test results are the same: 19,842 tests run, 0 failures (1,794–1,795 TCK optional tests aborted with
 `SkipException`, which Gradle reports as skipped).
