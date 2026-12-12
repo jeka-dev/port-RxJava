@@ -15,8 +15,8 @@ on:
         description: 'JeKa commit to build (test forkCount is not released yet)'
         default: '61e3e39891523b661cb8676fbb9a9c90c2d5f9a8'
       jeka_test_args:
-        description: 'Extra JeKa arguments for the test scenario, e.g. -D@project.test.forkCount=4'
-        default: ''
+        description: 'Extra JeKa arguments for the test scenario. Default: as many forks as Gradle on CI (all cores); empty for JeKa defaults (auto: up to half the cores)'
+        default: '-D@project.test.forkCount=1C'
 
 permissions:
   contents: read
