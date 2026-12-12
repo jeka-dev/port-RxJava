@@ -28,13 +28,6 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-    - name: Check out JeKa
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      with:
-        repository: jeka-dev/jeka
-        ref: ${{ inputs.jeka_ref }}
-        path: .jeka-src-checkout
-
     - name: Set up JDK 21 (JeKa bootstrap) and 26 (Gradle)
       uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
       with:
@@ -43,9 +36,14 @@ jobs:
           21
           26
 
+    # Outside the workspace: JeKa reads the jeka.properties of parent directories, so this project's would leak
+    # into the JeKa build.
     - name: Build JeKa
-      working-directory: .jeka-src-checkout
+      env:
+        JEKA_REF: ${{ inputs.jeka_ref }}
       run: |
+        mkdir "$RUNNER_TEMP/jeka" && cd "$RUNNER_TEMP/jeka"
+        git init -q && git fetch -q --depth 1 https://github.com/jeka-dev/jeka.git "$JEKA_REF" && git checkout -q FETCH_HEAD
         JAVA_HOME=$JAVA_HOME_21_X64 bash bootstrap.sh project: pack --stacktrace
         echo "$PWD/core/jeka-output/distrib/bin" >> "$GITHUB_PATH"
 
@@ -62,7 +60,7 @@ jobs:
     - name: Summary
       if: always()
       run: |
-        { echo '```'; cat bench/run.out; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        [ -f bench/run.out ] && { echo "\`\`\`"; cat bench/run.out; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY"
         grep -h -E "run in [0-9]+ forked|ALL TESTS|FAILED" bench/logs/test-jeka-*.log >> "$GITHUB_STEP_SUMMARY" || true
 
     - name: Upload results
