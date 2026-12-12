@@ -24,7 +24,11 @@ Run-to-run spread was at most 10% (clean/no-change) and 2% (tests). Raw data: [`
 
 ### GitHub Actions: `ubuntu-latest`
 
-_Pending: run [48990393258](https://github.com/jeka-dev/port-RxJava/actions/runs/48990393258)._
+On CI, `build.gradle` forks one test JVM per core, while JeKa's `forkCount=auto` stops at half the cores. So two runs:
+
+- JeKa defaults (`auto`): _pending, run [48990393258](https://github.com/jeka-dev/port-RxJava/actions/runs/48990393258)._
+- Same forks as Gradle (`-D@project.test.forkCount=1C`, the workflow default): _pending, run
+  [48991757126](https://github.com/jeka-dev/port-RxJava/actions/runs/48991757126)._
 
 ## Scenarios
 
@@ -75,4 +79,5 @@ JEKA_TEST_ARGS=-D@project.test.forkCount=4 bench/benchmark.sh   # extra JeKa arg
 
 On GitHub: run the **Benchmark Gradle vs JeKa** workflow (`.github/workflows/benchmark.yml`, manual trigger). It
 builds JeKa from source at the given commit, runs the script, prints the medians in the job summary, and uploads
-the CSV and logs as the `benchmark-results` artifact.
+the CSV and logs as the `benchmark-results` artifact. By default it gives JeKa as many test forks as Gradle; clear
+the `jeka_test_args` input to keep JeKa's own default.
