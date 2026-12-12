@@ -1,0 +1,76 @@
+# Runs bench/benchmark.sh (Gradle vs JeKa) on a GitHub-hosted runner. See BENCHMARK.md.
+
+name: Benchmark Gradle vs JeKa
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_runs:
+        description: 'Runs of the clean-pack and no-change scenarios'
+        default: '5'
+      test_runs:
+        description: 'Runs of the test scenario'
+        default: '3'
+      jeka_ref:
+        description: 'JeKa commit to build (test forkCount is not released yet)'
+        default: '61e3e39891523b661cb8676fbb9a9c90c2d5f9a8'
+      jeka_test_args:
+        description: 'Extra JeKa arguments for the test scenario, e.g. -D@project.test.forkCount=4'
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Check out JeKa
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: jeka-dev/jeka
+        ref: ${{ inputs.jeka_ref }}
+        path: .jeka-src-checkout
+
+    - name: Set up JDK 21 (JeKa bootstrap) and 26 (Gradle)
+      uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+      with:
+        distribution: 'temurin'
+        java-version: |
+          21
+          26
+
+    - name: Build JeKa
+      working-directory: .jeka-src-checkout
+      run: |
+        JAVA_HOME=$JAVA_HOME_21_X64 bash bootstrap.sh project: pack --stacktrace
+        echo "$PWD/core/jeka-output/distrib/bin" >> "$GITHUB_PATH"
+
+    - name: Machine
+      run: |
+        echo "Runner: $(nproc) vCPUs, $(free -g | awk '/Mem:/ {print $2}') GB, $(lsb_release -ds)" | tee -a "$GITHUB_STEP_SUMMARY"
+        jeka --version
+
+    - name: Benchmark
+      env:
+        JEKA_TEST_ARGS: ${{ inputs.jeka_test_args }}
+      run: bench/benchmark.sh "${{ inputs.build_runs }}" "${{ inputs.test_runs }}" | tee bench/run.out
+
+    - name: Summary
+      if: always()
+      run: |
+        { echo '```'; cat bench/run.out; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+        grep -h -E "run in [0-9]+ forked|ALL TESTS|FAILED" bench/logs/test-jeka-*.log >> "$GITHUB_STEP_SUMMARY" || true
+
+    - name: Upload results
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: benchmark-results
+        path: |
+          bench/results.csv
+          bench/run.out
+          bench/logs/

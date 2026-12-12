@@ -1,3 +1,5 @@
+> **Gradle vs JeKa benchmark of this build: see [BENCHMARK.md](BENCHMARK.md).**
+
 # RxJava: Reactive Extensions for the JVM
 
 ## :information_source: 4.0.0 release: 2027.04.26. Monday. [Track](https://github.com/ReactiveX/RxJava/milestone/30)

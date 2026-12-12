@@ -82,3 +82,6 @@ test-output/
 .editorconfig
 /jeka-output
 /.jeka-work
+/bench/logs
+/bench/results.csv
+/bench/run.out
