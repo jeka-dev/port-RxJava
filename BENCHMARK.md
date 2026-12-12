@@ -70,7 +70,7 @@ recorded test durations (`.jeka-work/`). Deleting `build/` and `jeka-output/` on
   Gradle hands classes to its forks round robin, and runs `test` then `testNG` one after the other.
   Before `forkCount`, JeKa ran everything in one JVM: 13 min 23 s.
   On the 4-vCPU CI runner, that scheduling gains nothing measurable: with 4 forks each, both take about 5 min.
-  Fewer, larger forks leave less room for an imbalance to show.
+  Probably because with fewer forks, each one runs more classes and an unlucky split matters less.
 
 Test results are the same: 19,842 tests run, 0 failures (1,794–1,795 TCK optional tests aborted with
 `SkipException`, which Gradle reports as skipped).
